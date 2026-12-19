@@ -31,7 +31,7 @@ type M = WebSharper.MathJS.Math
 type internal ComplexProxy =
 
     [<Inline>]
-    static member CtorProxy (r: float, i: float) = WebSharper.MathJS.Math.Complex(r, string i)
+    static member CtorProxy (r: float, i: float) = WebSharper.MathJS.Math.Complex(r, i)
 
     member this.Imaginary
         with [<Inline "$this.im">] get () = X<float>

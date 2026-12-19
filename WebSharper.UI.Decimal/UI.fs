@@ -36,7 +36,7 @@ module internal Helpers =
 
     module BindVar =
         
-        [<JavaScript; Inline "$e.checkValidity?$e.checkValidity():true">]
+        [<JavaScript; Inline "($e as any).checkValidity?($e as any).checkValidity():true">]
         let CheckValidity (e: Dom.Element) = X<bool>
 
         let ApplyValue (get: Get<'a>) (set: Set<'a>) : Apply<'a> = fun (var: Var<'a>) ->
