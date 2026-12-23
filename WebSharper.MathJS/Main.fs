@@ -29,6 +29,12 @@ module Definition =
         c
         |> Import name "mathjs"
 
+    /// A constructor of a class that mathjs exports but its typings do not: TypeScript does not allow importing it by name
+    let viaModule name args c =
+        c
+        |> Import "*" "mathjs"
+        |> WithInline ("new ($import as any)." + name + "(" + args + ")")
+
     let (=!>) n f =
         n => f
         |> Import n "mathjs"
@@ -415,6 +421,7 @@ module Definition =
     let Chain =
         Class "Chain"
         |> importFromMathJS "Chain"
+        |> WithTSType "any" // not in the typings of mathjs
 
     let Parser =
         Class "Parser"
@@ -471,6 +478,7 @@ module Definition =
     let Node =
         Class "Node"
         |> importFromMathJS "Node"
+        |> WithTSType "any" // not in the typings of mathjs
         |+> Instance [
             "clone" => T<unit> ^-> TSelf
 
@@ -752,9 +760,13 @@ module Definition =
     let DenseMatrix =
         Class "DenseMatrix"
         |> importFromMathJS "DenseMatrix"
+        |> WithTSType "any" // not in the typings of mathjs
         |=> Inherits MatrixClass
         |+> Instance [
-            Constructor ((Matrix + Vector + T<obj>) * !? T<string>)
+            Constructor ((Matrix + Vector + T<obj>)?data)
+            |> viaModule "DenseMatrix" "$data"
+            Constructor ((Matrix + Vector + T<obj>)?data * T<string>?datatype)
+            |> viaModule "DenseMatrix" "$data, $datatype"
 
             "rows" =? T<int>
             "columns" =? T<int>
@@ -764,9 +776,13 @@ module Definition =
     let SparseMatrix =
         Class "SparseMatrix"
         |> importFromMathJS "SparseMatrix"
+        |> WithTSType "any" // not in the typings of mathjs
         |=> Inherits MatrixClass
         |+> Instance [
-            Constructor ((Matrix + Vector + T<obj>) * !? T<string>)
+            Constructor ((Matrix + Vector + T<obj>)?data)
+            |> viaModule "SparseMatrix" "$data"
+            Constructor ((Matrix + Vector + T<obj>)?data * T<string>?datatype)
+            |> viaModule "SparseMatrix" "$data, $datatype"
 
             "density" => T<unit> ^-> T<float>
             "isSparseMatrix" =? T<bool>
@@ -775,9 +791,13 @@ module Definition =
     let ImmutableDenseMatrix =
         Class "ImmutableDenseMatrix"
         |> importFromMathJS "ImmutableDenseMatrix"
+        |> WithTSType "any" // not in the typings of mathjs
         |=> Inherits MatrixClass
         |+> Instance [
-            Constructor ((Matrix + Vector + T<obj>) * !? T<string>)
+            Constructor ((Matrix + Vector + T<obj>)?data)
+            |> viaModule "ImmutableDenseMatrix" "$data"
+            Constructor ((Matrix + Vector + T<obj>)?data * T<string>?datatype)
+            |> viaModule "ImmutableDenseMatrix" "$data, $datatype"
 
             "isImmutableDenseMatrix" =? T<bool>
         ]
@@ -785,8 +805,14 @@ module Definition =
     let RangeClass =
         Class "Range"
         |> importFromMathJS "Range"
+        |> WithTSType "any" // not in the typings of mathjs
         |+> Instance [
-            Constructor ((BaseNumber.Type + T<float> + T<bigint> + Fraction.Type) * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type) * !? (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type) * !? T<bool>)
+            Constructor ((BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?start * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?``end``)
+            |> viaModule "Range" "$start, $end"
+            Constructor ((BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?start * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?``end`` * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?step)
+            |> viaModule "Range" "$start, $end, $step"
+            Constructor ((BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?start * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?``end`` * (BaseNumber.Type + T<float> + T<bigint> + Fraction.Type)?step * T<bool>?includeEnd)
+            |> viaModule "Range" "$start, $end, $step, $includeEnd"
 
             "start" =? T<obj>
             "end" =? T<obj>
@@ -836,8 +862,10 @@ module Definition =
     let ArgumentsError =
         Class "ArgumentsError"
         |> importFromMathJS "ArgumentsError"
+        |> WithTSType "any" // not in the typings of mathjs
         |+> Instance [
-            Constructor (T<string> * T<float> * T<float>)
+            Constructor (T<string>?fn * T<float>?count * T<float>?min)
+            |> viaModule "ArgumentsError" "$fn, $count, $min"
             "name" =? T<string>
             "isArgumentsError" =? T<bool>
         ]
@@ -845,8 +873,12 @@ module Definition =
     let DimensionError =
         Class "DimensionError"
         |> importFromMathJS "DimensionError"
+        |> WithTSType "any" // not in the typings of mathjs
         |+> Instance [
-            Constructor (T<obj> * T<obj> * !? T<string>)
+            Constructor (T<obj>?actual * T<obj>?expected)
+            |> viaModule "DimensionError" "$actual, $expected"
+            Constructor (T<obj>?actual * T<obj>?expected * T<string>?relation)
+            |> viaModule "DimensionError" "$actual, $expected, $relation"
             "name" =? T<string>
             "isDimensionError" =? T<bool>
         ]
@@ -854,8 +886,14 @@ module Definition =
     let IndexError =
         Class "IndexError"
         |> importFromMathJS "IndexError"
+        |> WithTSType "any" // not in the typings of mathjs
         |+> Instance [
-            Constructor (T<obj> * !? T<obj> * !? T<string>)
+            Constructor (T<obj>?index)
+            |> viaModule "IndexError" "$index"
+            Constructor (T<obj>?index * T<obj>?min)
+            |> viaModule "IndexError" "$index, $min"
+            Constructor (T<obj>?index * T<obj>?min * T<string>?max)
+            |> viaModule "IndexError" "$index, $min, $max"
             "name" =? T<string>
             "isIndexError" =? T<bool>
         ]
@@ -872,7 +910,10 @@ module Definition =
 
             "evaluate" =!> WithTypes AllValues (fun t -> (T<string> ^-> t) + (T<string> * Scope ^-> t) + (!| T<string> ^-> t) + (!| T<string> * Scope ^-> t))
 
-            "help" =!> (T<JavaScript.Function> + T<string> + T<obj>) ^-> T<obj>
+            // the typings of mathjs only allow a function
+            "help" => (T<JavaScript.Function> + T<string> + T<obj>)?search ^-> T<obj>
+            |> Import "help" "mathjs"
+            |> WithInline "$import($search as any)"
 
             "parser" =!> T<unit> ^-> Parser
 
@@ -900,7 +941,11 @@ module Definition =
 
             "boolean" =!> WithTypes AllValues (fun t -> (t ^-> T<bool>) + T<string> ^-> T<bool>)
 
-            "complex" =!> (T<unit> + T<float> + T<Complex> + T<string> + Vector ^-> T<Complex>) + (T<float> * T<string> ^-> T<Complex>)
+            "complex" =!> (T<unit> + T<float> + T<Complex> + T<string> + Vector ^-> T<Complex>) + (T<float> * T<float> ^-> T<Complex>)
+            // the typings of mathjs only allow two numbers
+            "complex" => T<float>?re * T<string>?im ^-> T<Complex>
+            |> Import "complex" "mathjs"
+            |> WithInline "$import($re, $im as any)"
 
             "createUnit" =!> T<string> * (T<string> * Unit.Type) * T<obj> ^-> Unit.Type
 
