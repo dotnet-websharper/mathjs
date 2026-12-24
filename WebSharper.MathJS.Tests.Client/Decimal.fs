@@ -351,6 +351,49 @@ module Decimal =
                 isTrue (x <= x)
                 isFalse (x >= y)
                 isTrue (y >= y)
+                // no tolerance
+                isFalse (1000000000000.01m = 1000000000000.02m)
+                isTrue (1000000000000.01m < 1000000000000.02m)
+                isFalse (0.0000000000000000000000000001m = 0m)
+                isFalse (79228162514264337593543950335m = 79228162514264337593543950334m)
+                equal (floor 2.9999999999999999999m) 2m
+                equal (ceil 2.0000000000000000001m) 3m
+            }
+
+            Test "Decimal remainder" {
+                equal (7.5m % 2m) 1.5m
+                equal (-7m % 3m) -1m
+                equal (7m % -3m) 1m
+                equal (-7m % -3m) -1m
+                equal (string (-6m % 3m)) "0"
+                equal (System.Decimal.Remainder(-7.5m, 2m)) -1.5m
+                equal (10000000000000000000000000000m % 0.0000003m) 0.0000001m
+            }
+
+            Test "Decimal TryParse sets the value" {
+                let tryParse (s: string) =
+                    let mutable v = 5m
+                    let ok = System.Decimal.TryParse(s, &v)
+                    ok, v
+                equal (tryParse "1.5") (true, 1.5m)
+                equal (tryParse "abc") (false, 0m)
+                equal (tryParse "") (false, 0m)
+                equal (tryParse null) (false, 0m)
+            }
+
+            Test "Decimal type test" {
+                let isDecimal (o: obj) = match o with :? decimal as d -> string d | _ -> "no"
+                equal (isDecimal (box 1.5m)) "1.5"
+                equal (isDecimal (box 1.5)) "no"
+                equal (isDecimal (box "1.5")) "no"
+                equal (isDecimal null) "no"
+            }
+
+            Test "Decimal ranges" {
+                equal [ 1m .. 3m ] [ 1m; 2m; 3m ]
+                equal [ 0.1m .. 0.1m .. 0.3m ] [ 0.1m; 0.2m; 0.3m ]
+                equal [ 3m .. -1m .. 1m ] [ 3m; 2m; 1m ]
+                equal [ 3m .. 1m ] []
             }
             TestIf runServerSide "Decimal remoting" {
                 let x = 18133887298.441562272235520m

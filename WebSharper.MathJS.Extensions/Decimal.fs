@@ -28,9 +28,10 @@ open WebSharper.MathJS
 module M = WebSharper.Core.Macros
 
 module internal Decimal =
+    // relTol and absTol: math.js takes numbers this close to each other as equal, decimals have to be compared exactly
     [<JavaScript; Pure>]
     let WSDecimalMath: MathJS.MathInstance =
-        MathJS.Math.Create(MathJS.Math.All, Config(Number = "BigNumber", Precision = 29., Predictable = true, Epsilon = 1e-60))
+        MathJS.Math.Create(MathJS.Math.All, Config(Number = "BigNumber", Precision = 29., Predictable = true, RelTol = 1e-60, AbsTol = 1e-60))
 
     [<JavaScript; Pure>]
     let CreateDecimal(lo: int32, mid: int32, hi: int32, isNegative: bool, scale: byte) : decimal =
@@ -60,6 +61,17 @@ module internal Decimal =
             CreateDecimal(bits.[0], bits.[1], bits.[2], sign, scale) 
         else
             invalidArg "bits" "The length of the bits array is not 4"
+
+    [<Inline "$a.abs().mod($b.abs())">]
+    let private absMod (a: decimal) (b: decimal) = X<decimal>
+
+    [<Inline "$a.isNegative() && !$r.isZero() ? $r.neg() : $r">]
+    let private withSignOf (a: decimal) (r: decimal) = X<decimal>
+
+    /// The remainder has the sign of the dividend in .NET, `mod` of math.js uses the sign of the divisor
+    [<JavaScript; Pure>]
+    let Remainder (a: decimal) (b: decimal) : decimal =
+        withSignOf a (absMod a b)
 
 open Decimal
 
@@ -172,17 +184,20 @@ type internal DecimalProxy =
     [<Inline>]
     static member Parse(s : string) = WSDecimalMath.Bignumber(MathNumber(s)) |> As<decimal>
 
-    [<Inline>]
     static member TryParse(s: string, [<Out>] v: decimal byref) =
         try
-            let x = WSDecimalMath.Bignumber(MathNumber(s)) |> As<decimal>
-            v <- x
-            true
+            if isNull s then
+                v <- 0m
+                false
+            else
+                v <- DecimalProxy.Parse s
+                true
         with _ ->
+            v <- 0m
             false
 
     [<Inline>]
-    static member Remainder(n1 : decimal, n2 : decimal): decimal = DecimalProxy.bin WSDecimalMath.Mod n1 n2
+    static member Remainder(n1 : decimal, n2 : decimal): decimal = Decimal.Remainder n1 n2
 
     [<Inline>]
     static member Subtract(n1 : decimal, n2 : decimal): decimal = DecimalProxy.bin WSDecimalMath.Subtract n1 n2
@@ -218,7 +233,7 @@ type internal DecimalProxy =
     static member op_LessThanOrEqual(n1:decimal, n2:decimal): bool = not <| DecimalProxy.GreaterThan (n1, n2)
 
     [<Inline>]
-    static member op_Modulus(n1 : decimal, n2 : decimal): decimal = DecimalProxy.bin WSDecimalMath.Mod n1 n2
+    static member op_Modulus(n1 : decimal, n2 : decimal): decimal = Decimal.Remainder n1 n2
 
     [<Inline>]
     static member op_Multiply(n1 : decimal, n2 : decimal): decimal = DecimalProxy.Multiply (n1, n2)
